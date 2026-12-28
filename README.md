@@ -81,6 +81,16 @@ docker run -p 8080:8080 -e MAXMIND_ACCOUNT_ID=... -e MAXMIND_LICENSE=... geoip-s
 go test ./...
 ```
 
+## CI
+
+`.github/workflows/ci.yaml` runs `go vet`, tests and govulncheck, then builds the image for amd64 and arm64 with [`significa/actions` `docker-image`](https://github.com/significa/actions/blob/main/docs/docker-image.md) and pushes it to `ghcr.io/significa/geoip-server`:
+
+- push to `master`: tags `master` and `sha-<short sha>`
+- pull request from this repo: tag `pr-<number>`
+- published release `vX.Y.Z`: tags `X.Y.Z`, `X.Y`, `X`
+
+The version (release tag, or `0.0.1-<sha>` otherwise) is baked in and logged at startup.
+
 ## Deploying
 
 Deployed on Fly.io as `significa-geoip`; see `fly.toml`. The MaxMind credentials and `ALLOWED_ORIGINS` are Fly secrets.

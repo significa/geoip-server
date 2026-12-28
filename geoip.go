@@ -25,6 +25,9 @@ import (
 
 const updateURLTemplate = "https://updates.maxmind.com/geoip/databases/%s/update"
 
+// version is set at build time from the APP_VERSION build arg.
+var version = "dev"
+
 // geoResponse is the public API shape. Every key is always present; values
 // the database does not have are null.
 type geoResponse struct {
@@ -62,6 +65,7 @@ type server struct {
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	slog.Info("starting", "version", version)
 
 	cfg, err := loadConfig(os.Args[1:])
 	if err != nil {
