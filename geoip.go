@@ -11,45 +11,45 @@ import (
 	"io/ioutil"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
-	"strings"
 )
 
 const URL_TEMPLATE string = "https://updates.maxmind.com/geoip/databases/%s/update"
 
 type geoResponseStruct struct {
-	IP		  string  `json:"ip"`
-	CountryCode string  `json:"country_code"`
-	CountryName string  `json:"country_name"`
-	Continent   string  `json:"continent"`
-	StateCode   string  `json:"region_code"`
-	StateName   string  `json:"region_name"`
-	CityName	string  `json:"city"`
-	PostalCode  string  `json:"zip_code"`
-	TimeZone	string  `json:"time_zone"`
-	Latitude	float64 `json:"latitude"`
-	Longitude   float64 `json:"longitude"`
-	MetroCode   int	 `json:"metro_code"`
+	IP            string  `json:"ip"`
+	CountryCode   string  `json:"country_code"`
+	CountryName   string  `json:"country_name"`
+	Continent     string  `json:"continent"`
+	StateCode     string  `json:"region_code,omitempty"`
+	StateName     string  `json:"region_name,omitempty"`
+	CityName      string  `json:"city,omitempty"`
+	PostalCode    string  `json:"zip_code,omitempty"`
+	TimeZone      string  `json:"time_zone,omitempty"`
+	Latitude      float64 `json:"latitude,omitempty"`
+	Longitude     float64 `json:"longitude,omitempty"`
+	MetroCode     int     `json:"metro_code,omitempty"`
 }
 
 type maxmind struct {
-	mutex sync.RWMutex
-	db	*geoip2.Reader
+	mutex  sync.RWMutex
+	db     *geoip2.Reader
 }
 
 var m maxmind
 
 func main() {
 	var (
-		bindIP			 string
-		bindPort		   string
-		prefix			 string
-		license			string
-		accountId		  string
-		updateInterval	 int
-		edition			string
-		allowedOrigins	 []string
+		bindIP             string
+		bindPort           string
+		prefix             string
+		license            string
+		accountId          string
+		updateInterval	   int
+		edition            string
+		allowedOrigins     []string
 	)
 
 	// TODO: add environment variable configuration
@@ -105,6 +105,10 @@ func healthCheckHandler(w http.ResponseWriter, _ *http.Request, _ httprouter.Par
 }
 
 func originIsAllowed(origin string, allowedOrigins []string) bool {
+	if origin == "" {
+		return false
+	}
+
 	if len(allowedOrigins) == 1 && allowedOrigins[0] == "*" {
 		return true
 	}
@@ -156,6 +160,7 @@ func getClientIP(request *http.Request) string {
 	ip := request.Header.Get("X-Real-IP")
 
 	if ip == "" {
+		// FIXME: this can be a list of ips
 		ip = request.Header.Get("X-Forwarded-For")
 	}
 
@@ -200,22 +205,24 @@ func geoHandler(w http.ResponseWriter, request *http.Request, ps httprouter.Para
 
 	stateName := ""
 	stateCode := ""
+	
 	if len(geo.Subdivisions) > 0 {
 		stateName = geo.Subdivisions[0].Names["en"]
 		stateCode = geo.Subdivisions[0].IsoCode
 	}
+	
 	resp := geoResponseStruct{
-		IP:		  ipStr,
-		CountryCode: geo.Country.IsoCode,
-		CountryName: geo.Country.Names["en"],
-		Continent:   geo.Continent.Names["en"],
-		StateCode:   stateCode,
-		StateName:   stateName,
-		CityName:	geo.City.Names["en"],
-		PostalCode:  geo.Postal.Code,
-		Latitude:	geo.Location.Latitude,
-		Longitude:   geo.Location.Longitude,
-		TimeZone:	geo.Location.TimeZone,
+		IP:             ipStr,
+		CountryCode:    geo.Country.IsoCode,
+		CountryName:    geo.Country.Names["en"],
+		Continent:      geo.Continent.Names["en"],
+		StateCode:      stateCode,
+		StateName:      stateName,
+		CityName:       geo.City.Names["en"],
+		PostalCode:     geo.Postal.Code,
+		Latitude:       geo.Location.Latitude,
+		Longitude:      geo.Location.Longitude,
+		TimeZone:       geo.Location.TimeZone,
 	}
 
 	geoResponse(w, resp)

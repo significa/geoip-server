@@ -8,4 +8,4 @@ RUN go mod vendor \
 
 FROM alpine:latest
 COPY --from=builder /geoip /geoip
-CMD /geoip --edition=GeoLite2-Country --account-id=$MAXMIND_ACCOUNT_ID --license=$MAXMIND_LICENSE --allowed-origins=$ALLOWED_ORIGINS
+CMD /geoip --edition=GeoLite2-City --account-id=$MAXMIND_ACCOUNT_ID --license=$MAXMIND_LICENSE --allowed-origins=$ALLOWED_ORIGINS
