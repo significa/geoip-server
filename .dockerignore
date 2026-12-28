@@ -1,7 +1,5 @@
-Dockerfile
-.dockerignore
-.git
-.env
-LICENSE
-README.md
-geoip
+*
+!go.mod
+!go.sum
+!*.go
+*_test.go
